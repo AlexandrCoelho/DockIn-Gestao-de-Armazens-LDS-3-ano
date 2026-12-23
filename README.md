@@ -1,14 +1,73 @@
-# DockIn — Monorepositório
+# DockIn — Gestão de Armazéns (LDS, 3.º ano)
 
-Repositório de implementação do DockIn, organizado por componente. O backend inclui o catálogo de artigos da I023 e segue a arquitetura definida em m2.
+O **DockIn** é uma plataforma de gestão de armazéns: controla o stock de cada artigo por localização dentro do armazém, regista todos os movimentos (entradas, saídas e ajustes), avisa quando há stock baixo ou artigos perto do fim da validade, e permite abrir licitações para comprar artigos a fornecedores. Projeto de grupo da unidade curricular de **Laboratório de Desenvolvimento de Software** (3.º ano).
+
+É composto por três aplicações: uma **API REST**, uma **aplicação web** e uma **aplicação Android**.
+
+## Perfis
+
+| Perfil | Aplicação | O que pode fazer |
+|---|---|---|
+| **Administrador** | Web | Gerir utilizadores, armazéns, localizações e as ligações entre elas, e o catálogo de artigos |
+| **Gestor de Stock** | Web e Android | Consultar artigos e existências, alocar stock, acompanhar os alertas de stock baixo e de validade, criar e encerrar licitações |
+| **Operador** | Android | Registar entradas e movimentos de stock no armazém e consultar localizações |
+| **Licitador** (fornecedor) | Web | Ver as licitações abertas, apresentar propostas e acompanhar as suas propostas |
+
+## Funcionalidades
+
+- **Armazéns e localizações:** cada armazém tem as suas localizações, ligadas entre si.
+- **Catálogo de artigos** com unidades de medida e controlo de validade.
+- **Movimentos de stock:** entradas por lote, saídas, ajustes de inventário e alocação, com o histórico de todas as operações.
+- **Consultas:** pesquisa de existências por artigo e por localização.
+- **Alertas:** stock abaixo do mínimo e artigos perto do fim da validade.
+- **Licitações:** o gestor abre uma licitação para comprar uma quantidade de um artigo, os licitadores (fornecedores) apresentam propostas dentro do prazo e o gestor encerra-a escolhendo uma proposta, ou nenhuma, com justificação.
+- **Autenticação com JWT** e permissões por perfil e por plataforma (web ou mobile).
+
+## Tecnologias
+
+| Componente | Tecnologias |
+|---|---|
+| Backend (`DockIn.Backend/`) | .NET 10, ASP.NET Core, Entity Framework Core, PostgreSQL, JWT; arquitetura em camadas (Domain, Application, Infrastructure, Api) |
+| Web (`DockIn.Web/`) | Angular 22, TypeScript, Bootstrap 5 |
+| Mobile (`DockIn.Mobile/`) | Kotlin, Jetpack Compose, Retrofit |
+| Testes | xUnit (unitários e de integração), Vitest (unitários e e2e na web), testes instrumentados Android, coleções Postman/Newman |
+| Infraestrutura | Docker Compose (PostgreSQL), GitHub Actions e GitLab CI |
+
+## Como executar
+
+Requisitos: Docker, SDK .NET 10, Node.js 24 e, para a app, o Android Studio.
+
+1. **Base de dados:** copiar `.env.example` para `.env`, preencher as palavras-passe e arrancar o PostgreSQL:
+   ```bash
+   docker compose up -d db
+   ```
+2. **API** (http://localhost:5000): definir as variáveis de ambiente `ConnectionStrings__DockIn` (ligação à base de dados) e `Jwt__Key` (chave com pelo menos 32 caracteres) e arrancar:
+   ```bash
+   cd DockIn.Backend
+   dotnet run --project src/DockIn.Api --no-launch-profile --urls http://localhost:5000
+   ```
+   Para criar o primeiro administrador, definir também `BootstrapAdmin__Enabled=true`, `BootstrapAdmin__Email` e `BootstrapAdmin__PalavraPasse`.
+3. **Web** (http://localhost:4200):
+   ```bash
+   cd DockIn.Web
+   npm ci
+   npm start
+   ```
+4. **Mobile:** abrir a pasta `DockIn.Mobile` no Android Studio e correr num emulador.
+
+Os detalhes de configuração, testes e organização interna estão no guia técnico abaixo.
+
+---
+
+# Guia técnico de implementação
 
 ## Organização do repositório
 
 | Diretório | Componente | Estado atual |
 |---|---|---|
-| `DockIn.Backend/` | Backend ASP.NET Core/.NET 10, solução e testes | Catálogo de artigos implementado, com limitações de integração descritas abaixo. |
-| `DockIn.Web/` | Frontend Angular | Previsto; diretório e projeto ainda não criados. |
-| `DockIn.Mobile/` | Aplicação Android/Kotlin | Base estrutural e configuração Gradle da I057 criadas; sem implementação funcional. |
+| `DockIn.Backend/` | API REST em ASP.NET Core/.NET 10, solução e testes | Implementado |
+| `DockIn.Web/` | Aplicação web em Angular (Administrador, Gestor de Stock e Licitador) | Implementado |
+| `DockIn.Mobile/` | Aplicação Android em Kotlin (Operador e Gestor de Stock) | Implementado |
 
 O `.gitignore` da raiz abrange os três componentes. Cada componente terá a sua
 configuração de ferramentas; o `global.json` pertence ao backend.
